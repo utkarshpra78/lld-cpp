@@ -1,0 +1,105 @@
+enum VehicleType { CAR, BIKE, AUTO }
+
+abstract class Vehicle {
+    private final VehicleType type;
+    private final int capacity;
+    private final double baseFare;     // fixed start price
+    private final double perKmRate;    // price per km
+
+    protected Vehicle(VehicleType type, int capacity, double baseFare, double perKmRate) {
+        this.type = type; this.capacity = capacity; this.baseFare = baseFare; this.perKmRate = perKmRate;
+    }
+    public VehicleType getType() { return type; }
+    public int getCapacity() { return capacity; }
+    public double getBaseFare() { return baseFare; }
+    public double getPerKmRate() { return perKmRate; }
+}
+
+class Car  extends Vehicle { public Car()  { super(VehicleType.CAR,  4, 40, 14); } }
+class Bike extends Vehicle { public Bike() { super(VehicleType.BIKE, 1, 15,  7); } }
+class Auto extends Vehicle { public Auto() { super(VehicleType.AUTO, 3, 25, 10); } }
+
+
+
+
+
+interface PricingStrategy {
+    double price(double distanceKm, Vehicle vehicle);
+}
+
+// Simple distance-based pricing
+class DistancePricing implements PricingStrategy {
+    @Override public double price(double distanceKm, Vehicle v) {
+        return v.getBaseFare() + distanceKm * v.getPerKmRate();
+    }
+}
+
+// Surge multiplier wrapper
+class SurgePricing implements PricingStrategy {
+    private final PricingStrategy inner; private final double surge;
+    public SurgePricing(PricingStrategy inner, double surge) { this.inner = inner; this.surge = surge; }
+    @Override public double price(double d, Vehicle v) { return inner.price(d, v) * surge; }
+}
+
+// Flat promo discount wrapper (never negative)
+class PromoPricing implements PricingStrategy {
+    private final PricingStrategy inner; private final double discount;
+    public PromoPricing(PricingStrategy inner, double discount) { this.inner = inner; this.discount = discount; }
+    @Override public double price(double d, Vehicle v) { return Math.max(0, inner.price(d, v) - discount); }
+}
+
+
+
+
+
+
+class Driver extends User {
+    DRIVERAVILABILITY isDriveravilability;
+    Location location;
+    Ride currentRide;
+    private final Vehicle vehicle;   // NEW
+
+    Driver(String id, String name, String contact, Vehicle vehicle) {
+        super(id, name, contact);
+        this.vehicle = vehicle;
+        isDriveravilability = DRIVERAVILABILITY.IDLE;
+    }
+
+    public Vehicle getVehicle() { return vehicle; }
+    ...
+}
+
+
+
+
+
+
+
+class Ride {
+    String id;
+    Rider rider;
+    Driver driver;
+    final Location source;
+    final Location destination;
+    final VehicleType requestedType;   // NEW: what rider asked for
+    PAYMENTSTATUS payStatus;
+    double fare;
+    RIDESTATUS status;
+
+    Ride(String id, Rider rider, Location source, Location destination, VehicleType requestedType) {
+        this.id = id;
+        this.rider = rider;                 // make sure you assign!
+        this.source = source;
+        this.destination = destination;
+        this.requestedType = requestedType;
+        this.status = RIDESTATUS.REQUESTED;
+        this.payStatus = PAYMENTSTATUS.PENDING;
+    }
+
+    void setDriver(Driver d) {
+        this.driver = d;
+        setStatus(RIDESTATUS.ACCEPTED);
+        System.out.println("ride confirmed with " + d.getName() + " (" + d.getVehicle().getType() + ")");
+    }
+    ...
+}
